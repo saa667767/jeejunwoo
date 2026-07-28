@@ -3,513 +3,379 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D 클래식 뱀 게임</title>
-    <!-- Three.js 3D 라이브러리 불러오기 -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <title>AI 강아지 vs 고양이 구분기</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Pretendard:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
-        /* ==========================================
-           CSS: 화면의 스타일 및 레이아웃을 담당합니다.
-           ========================================== */
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        }
-
         body {
-            background-color: #0f172a;
-            color: #f8fafc;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-start;
-            min-height: 100vh;
-            padding: 32px 16px;
-            overflow-y: auto;
+            font-family: 'Pretendard', sans-serif;
+            background: linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%);
         }
-
-        .game-container {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            background-color: #1e293b;
-            padding: 24px;
-            border-radius: 16px;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
-            max-width: 90vw;
-            width: 520px;
+        .title-font {
+            font-family: 'Gowun Dodum', sans-serif;
         }
-
-        .header {
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 16px;
+        .bounce-short {
+            animation: bounce 1.5s infinite;
         }
-
-        .score-board {
-            display: flex;
-            gap: 16px;
-            font-size: 1.1rem;
-            font-weight: 600;
-        }
-
-        .score-box {
-            background-color: #334155;
-            padding: 8px 16px;
-            border-radius: 8px;
-        }
-
-        .score-box span {
-            color: #38bdf8;
-        }
-
-        /* 3D 캔버스 래퍼 */
-        #canvas-container {
-            width: 100%;
-            height: 400px;
-            border-radius: 8px;
-            overflow: hidden;
-            border: 2px solid #334155;
-            position: relative;
-            cursor: grab;
-        }
-
-        #canvas-container:active {
-            cursor: grabbing;
-        }
-
-        .controls-info {
-            margin-top: 16px;
-            color: #94a3b8;
-            font-size: 0.85rem;
-            text-align: center;
-            line-height: 1.4;
-        }
-
-        /* 터치/마우스 방향 조작 버튼 */
-        .touch-controls {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            margin-top: 16px;
-            width: 180px;
-        }
-
-        .touch-btn {
-            background-color: #334155;
-            color: white;
-            border: none;
-            padding: 12px;
-            border-radius: 8px;
-            font-size: 1.2rem;
-            cursor: pointer;
-            user-select: none;
-            touch-action: manipulation;
-        }
-
-        .touch-btn:active {
-            background-color: #475569;
-        }
-
-        .touch-btn.up { grid-column: 2; }
-        .touch-btn.left { grid-column: 1; }
-        .touch-btn.down { grid-column: 2; }
-        .touch-btn.right { grid-column: 3; }
-
-        /* Disqus 댓글 영역 */
-        .comments-container {
-            width: 100%;
-            max-width: 520px;
-            background-color: #1e293b;
-            margin-top: 24px;
-            padding: 24px;
-            border-radius: 16px;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
-        }
-
-        .comments-container h3 {
-            margin-bottom: 16px;
-            font-size: 1.2rem;
-            color: #38bdf8;
-            border-bottom: 1px solid #334155;
-            padding-bottom: 8px;
-        }
-
-        /* 게임 오버 모달 */
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0, 0, 0, 0.75);
-            justify-content: center;
-            align-items: center;
-            z-index: 10;
-        }
-
-        .modal-content {
-            background-color: #1e293b;
-            padding: 32px;
-            border-radius: 16px;
-            text-align: center;
-            max-width: 320px;
-            width: 90%;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-        }
-
-        .modal-content h2 {
-            color: #ef4444;
-            margin-bottom: 12px;
-        }
-
-        .restart-btn {
-            margin-top: 20px;
-            background-color: #38bdf8;
-            color: #0f172a;
-            border: none;
-            padding: 10px 24px;
-            font-size: 1rem;
-            font-weight: bold;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: background-color 0.2s;
-        }
-
-        .restart-btn:hover {
-            background-color: #7dd3fc;
+        @keyframes bounce {
+            0%, 100% { transform: translateY(-5%); }
+            50% { transform: translateY(0); }
         }
     </style>
 </head>
-<body>
+<body class="min-h-screen text-slate-800 flex flex-col justify-between p-4 sm:p-6">
 
-    <div class="game-container">
-        <div class="header">
-            <h1 style="font-size: 1.5rem;">🐍 3D 뱀 게임</h1>
-            <div class="score-board">
-                <div class="score-box">점수: <span id="current-score">0</span></div>
-                <div class="score-box">최고: <span id="high-score">0</span></div>
+    <div class="max-w-2xl mx-auto w-full">
+        <!-- 헤더 -->
+        <header class="text-center my-6">
+            <span class="bg-indigo-100 text-indigo-700 font-bold px-4 py-1.5 rounded-full text-xs sm:text-sm tracking-wide shadow-sm inline-block mb-3">
+                🤖 Google Teachable Machine 연동
+            </span>
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-800 title-font flex items-center justify-center gap-2">
+                <span>🐶</span> 강아지 vs 고양이 <span>🐱</span>
+            </h1>
+            <p class="text-slate-600 mt-2 text-sm sm:text-base">
+                사진을 업로드하거나 웹캠으로 강아지인지 고양이인지 AI가 구분해 드려요!
+            </p>
+        </header>
+
+        <!-- 메인 카드 컨테이너 -->
+        <main class="bg-white/90 backdrop-blur-md rounded-3xl p-6 sm:p-8 shadow-xl border border-white/50">
+            
+            <!-- 모드 선택 탭 -->
+            <div class="flex bg-slate-100 p-1.5 rounded-2xl mb-6">
+                <button id="tab-file" onclick="switchTab('file')" class="flex-1 py-3 px-4 rounded-xl font-bold text-sm sm:text-base transition-all duration-200 bg-white text-indigo-600 shadow-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-image"></i> 사진 업로드
+                </button>
+                <button id="tab-webcam" onclick="switchTab('webcam')" class="flex-1 py-3 px-4 rounded-xl font-bold text-sm sm:text-base transition-all duration-200 text-slate-500 hover:text-slate-800 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-camera"></i> 실시간 웹캠
+                </button>
             </div>
-        </div>
 
-        <!-- 3D 그래픽이 표현될 영역 -->
-        <div id="canvas-container"></div>
+            <!-- 모델 로딩 오버레이 / 안내 -->
+            <div id="model-status" class="hidden mb-4 p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-center text-xs sm:text-sm flex items-center justify-center gap-2">
+                <i class="fa-solid fa-spinner fa-spin text-amber-600"></i>
+                <span>인공지능 모델을 불러오는 중입니다... 잠시만 기다려주세요.</span>
+            </div>
 
-        <div class="controls-info">
-            🎮 <b>조작법:</b> 화살표 키 (또는 WASD)<br>
-            🖱️ <b>카메라:</b> 마우스 드래그로 시점 변경 가능
-        </div>
+            <!-- 1. 파일 업로드 구역 -->
+            <section id="section-file" class="block">
+                <div id="drop-zone" class="border-2 border-dashed border-indigo-200 hover:border-indigo-400 bg-indigo-50/50 hover:bg-indigo-50 rounded-2xl p-8 text-center cursor-pointer transition-all relative group flex flex-col items-center justify-center min-h-[260px]" onclick="document.getElementById('file-input').click()">
+                    
+                    <input type="file" id="file-input" accept="image/*" class="hidden" onchange="handleFileSelect(event)">
+                    
+                    <!-- 업로드 전 UI -->
+                    <div id="upload-placeholder" class="flex flex-col items-center">
+                        <div class="w-16 h-16 bg-white rounded-2xl shadow-md flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-cloud-arrow-up text-3xl text-indigo-500"></i>
+                        </div>
+                        <p class="font-bold text-slate-700 text-base sm:text-lg mb-1">사진을 끌어다 놓거나 클릭하여 업로드</p>
+                        <p class="text-xs sm:text-sm text-slate-400">JPG, PNG, WEBP 지원</p>
+                    </div>
 
-        <div class="touch-controls">
-            <button class="touch-btn up" onclick="changeDirection('UP')">▲</button>
-            <button class="touch-btn left" onclick="changeDirection('LEFT')">◀</button>
-            <button class="touch-btn down" onclick="changeDirection('DOWN')">▼</button>
-            <button class="touch-btn right" onclick="changeDirection('RIGHT')">▶</button>
-        </div>
+                    <!-- 업로드 후 이미지 미리보기 -->
+                    <div id="preview-container" class="hidden w-full flex-col items-center">
+                        <img id="image-preview" src="" alt="미리보기" class="max-h-64 rounded-xl object-contain shadow-md mb-4 border border-slate-200">
+                        <button onclick="event.stopPropagation(); resetFileUpload();" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold px-3 py-1.5 rounded-lg transition">
+                            <i class="fa-solid fa-rotate-left mr-1"></i> 다른 사진 선택
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. 웹캠 구역 -->
+            <section id="section-webcam" class="hidden">
+                <div class="flex flex-col items-center justify-center bg-slate-900 rounded-2xl p-4 min-h-[280px] relative overflow-hidden">
+                    <div id="webcam-container" class="rounded-xl overflow-hidden shadow-lg border-2 border-slate-700 bg-black min-w-[200px] min-h-[200px] flex items-center justify-center">
+                        <p id="webcam-notice" class="text-slate-400 text-xs sm:text-sm px-4 text-center">
+                            아래 [웹캠 시작하기] 버튼을 누르면 카메라이 작동합니다.
+                        </p>
+                    </div>
+
+                    <div class="mt-4 flex gap-3">
+                        <button id="btn-start-webcam" onclick="initWebcam()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition shadow-md flex items-center gap-2">
+                            <i class="fa-solid fa-play"></i> 웹캠 시작하기
+                        </button>
+                        <button id="btn-stop-webcam" onclick="stopWebcam()" class="hidden bg-rose-500 hover:bg-rose-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition shadow-md flex items-center gap-2">
+                            <i class="fa-solid fa-stop"></i> 웹캠 중지
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 결과 출력 구역 -->
+            <section id="result-section" class="mt-6 border-t border-slate-100 pt-6 hidden">
+                <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4 text-center">AI 판별 결과</h2>
+                
+                <!-- 최고 결과 강조 배지 -->
+                <div id="top-result-card" class="p-5 rounded-2xl mb-6 text-center transition-all bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg">
+                    <div id="top-emoji" class="text-5xl mb-2 bounce-short">🐶</div>
+                    <div id="top-title" class="text-2xl font-black mb-1">강아지일 확률이 높습니다!</div>
+                    <div id="top-percentage" class="text-sm font-semibold opacity-90">확신도: 98%</div>
+                </div>
+
+                <!-- 세부 확률 게이지 -->
+                <div id="label-container" class="space-y-3">
+                    <!-- JS로 동적 생성됨 -->
+                </div>
+            </section>
+
+        </main>
+
+        <!-- 푸터 -->
+        <footer class="text-center mt-8 text-xs text-slate-400">
+            <p>Powered by TensorFlow.js & Google Teachable Machine</p>
+        </footer>
     </div>
 
-    <!-- 댓글 영역 -->
-    <div class="comments-container">
-        <h3>💬 댓글 및 소통</h3>
-        <div id="disqus_thread"></div>
-        <noscript>Disqus 댓글을 보려면 JavaScript를 활성화하세요: <a href="https://disqus.com/?ref_noscript">comments powered by Disqus.</a></noscript>
-    </div>
-
-    <!-- 게임 오버 알림 모달 -->
-    <div class="modal" id="gameOverModal">
-        <div class="modal-content">
-            <h2>게임 오버!</h2>
-            <p>최종 점수: <span id="final-score" style="font-weight: bold; color: #38bdf8;">0</span>점</p>
-            <button class="restart-btn" onclick="restartGame()">다시 시작</button>
-        </div>
-    </div>
+    <!-- TensorFlow.js 및 Teachable Machine 라이브러리 -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
 
     <script>
-        // --- 3D 게임 환경 설정 ---
-        const boardSize = 20; // 20x20 격자
-        let scene, camera, renderer;
-        let snakeMeshes = [];
-        let foodMesh;
+        // Teachable Machine 모델 경로
+        const URL = "https://teachablemachine.withgoogle.com/models/JO76TZwEY/";
         
-        // 게임 상태 변수
-        let snake = [];
-        let food = { x: 0, z: 0 };
-        let dir = { x: 1, z: 0 }; // 초기 이동 방향 (우측)
-        let nextDir = { x: 1, z: 0 };
-        let score = 0;
-        let highScore = 0;
-        let gameInterval = null;
-        let isGameOver = false;
+        let model, webcam, maxPredictions;
+        let isModelLoaded = false;
+        let isWebcamActive = false;
+        let currentMode = 'file'; // 'file' 또는 'webcam'
 
-        // 카메라 드래그 조작 관련 변수
-        let isDragging = false;
-        let previousMousePosition = { x: 0, y: 0 };
-        let cameraAngleX = 0;
-        let cameraAngleY = Math.PI / 4; // 45도 각도
-        const cameraDistance = 25;
-
-        function initThreeJS() {
-            const container = document.getElementById('canvas-container');
-            const width = container.clientWidth;
-            const height = container.clientHeight;
-
-            // 1. Scene 생성
-            scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x020617);
-
-            // 2. Camera 생성
-            camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
-            updateCameraPosition();
-
-            // 3. Renderer 생성
-            renderer = new THREE.WebGLRenderer({ antialias: true });
-            renderer.setSize(width, height);
-            renderer.shadowMap.enabled = true;
-            container.appendChild(renderer.domElement);
-
-            // 4. 조명 추가
-            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
-            scene.add(ambientLight);
-
-            const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
-            dirLight.position.set(10, 20, 15);
-            dirLight.castShadow = true;
-            scene.add(dirLight);
-
-            // 5. 바닥 판 (Board) 및 바둑판 격자 추가
-            const boardGeometry = new THREE.BoxGeometry(boardSize, 0.5, boardSize);
-            const boardMaterial = new THREE.MeshStandardMaterial({ color: 0x1e293b });
-            const boardMesh = new THREE.Mesh(boardGeometry, boardMaterial);
-            boardMesh.position.set(0, -0.25, 0);
-            boardMesh.receiveShadow = true;
-            scene.add(boardMesh);
-
-            const gridHelper = new THREE.GridHelper(boardSize, boardSize, 0x38bdf8, 0x334155);
-            gridHelper.position.y = 0.01;
-            scene.add(gridHelper);
-
-            // 마우스 드래그 이벤트 등록 (카메라 회전)
-            container.addEventListener('mousedown', (e) => {
-                isDragging = true;
-                previousMousePosition = { x: e.clientX, y: e.clientY };
-            });
-
-            window.addEventListener('mousemove', (e) => {
-                if (!isDragging) return;
-                const deltaX = e.clientX - previousMousePosition.x;
-                const deltaY = e.clientY - previousMousePosition.y;
-
-                cameraAngleX -= deltaX * 0.01;
-                cameraAngleY = Math.max(0.2, Math.min(Math.PI / 2.2, cameraAngleY + deltaY * 0.01));
-
-                updateCameraPosition();
-                previousMousePosition = { x: e.clientX, y: e.clientY };
-            });
-
-            window.addEventListener('mouseup', () => { isDragging = false; });
-
-            // 창 크기 조절 대응
-            window.addEventListener('resize', onWindowResize);
-        }
-
-        function updateCameraPosition() {
-            camera.position.x = cameraDistance * Math.sin(cameraAngleY) * Math.sin(cameraAngleX);
-            camera.position.y = cameraDistance * Math.cos(cameraAngleY);
-            camera.position.z = cameraDistance * Math.sin(cameraAngleY) * Math.cos(cameraAngleX);
-            camera.lookAt(0, 0, 0);
-        }
-
-        function onWindowResize() {
-            const container = document.getElementById('canvas-container');
-            if (!container || !renderer || !camera) return;
-            const width = container.clientWidth;
-            const height = container.clientHeight;
-            camera.aspect = width / height;
-            camera.updateProjectionMatrix();
-            renderer.setSize(width, height);
-        }
-
-        // --- 게임 로직 ---
-        function initGame() {
-            // 기존 3D 메쉬 제거
-            snakeMeshes.forEach(mesh => scene.remove(mesh));
-            snakeMeshes = [];
-            if (foodMesh) scene.remove(foodMesh);
-
-            // 초기 데이터 설정 (중앙 0,0 좌표 근처)
-            snake = [
-                { x: 0, z: 0 },
-                { x: -1, z: 0 },
-                { x: -2, z: 0 }
-            ];
-            dir = { x: 1, z: 0 };
-            nextDir = { x: 1, z: 0 };
-            score = 0;
-            isGameOver = false;
-
-            document.getElementById('current-score').innerText = score;
-            document.getElementById('gameOverModal').style.display = 'none';
-
-            // 뱀 3D 메쉬 생성
-            snake.forEach((part, index) => {
-                const mesh = createSnakeCube(index === 0);
-                mesh.position.set(part.x, 0.5, part.z);
-                scene.add(mesh);
-                snakeMeshes.push(mesh);
-            });
-
-            // 먹이 생성
-            spawnFood();
-
-            if (gameInterval) clearInterval(gameInterval);
-            gameInterval = setInterval(gameStep, 120); // 120ms 주기로 게임 진행
-        }
-
-        function createSnakeCube(isHead) {
-            const geometry = new THREE.BoxGeometry(0.9, 0.9, 0.9);
-            const material = new THREE.MeshStandardMaterial({
-                color: isHead ? 0x4ade80 : 0x22c55e,
-                roughness: 0.3
-            });
-            const mesh = new THREE.Mesh(geometry, material);
-            mesh.castShadow = true;
-            return mesh;
-        }
-
-        function spawnFood() {
-            if (foodMesh) scene.remove(foodMesh);
-
-            const half = boardSize / 2;
-            food.x = Math.floor(Math.random() * boardSize) - half + 0.5;
-            food.z = Math.floor(Math.random() * boardSize) - half + 0.5;
-
-            // 좌표 정수화
-            food.x = Math.floor(food.x);
-            food.z = Math.floor(food.z);
-
-            // 뱀 몸통 위에 생성 방지
-            const onSnake = snake.some(p => p.x === food.x && p.z === food.z);
-            if (onSnake) {
-                spawnFood();
-                return;
-            }
-
-            const geometry = new THREE.SphereGeometry(0.45, 16, 16);
-            const material = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.2 });
-            foodMesh = new THREE.Mesh(geometry, material);
-            foodMesh.position.set(food.x, 0.5, food.z);
-            foodMesh.castShadow = true;
-            scene.add(foodMesh);
-        }
-
-        function gameStep() {
-            if (isGameOver) return;
-
-            dir = { ...nextDir };
-            const head = { x: snake[0].x + dir.x, z: snake[0].z + dir.z };
-
-            const half = boardSize / 2;
-            // 1. 벽 충돌 체크
-            if (head.x < -half || head.x >= half || head.z < -half || head.z >= half) {
-                gameOver();
-                return;
-            }
-
-            // 2. 자신 몸통 충돌 체크
-            if (snake.some(p => p.x === head.x && p.z === head.z)) {
-                gameOver();
-                return;
-            }
-
-            // 머리 추가
-            snake.unshift(head);
-            const newHeadMesh = createSnakeCube(true);
-            newHeadMesh.position.set(head.x, 0.5, head.z);
-            scene.add(newHeadMesh);
-
-            // 기존 머리 색상 변경
-            if (snakeMeshes.length > 0) {
-                snakeMeshes[0].material.color.setHex(0x22c55e);
-            }
-            snakeMeshes.unshift(newHeadMesh);
-
-            // 먹이 먹음 확인
-            if (head.x === food.x && head.z === food.z) {
-                score += 10;
-                document.getElementById('current-score').innerText = score;
-                if (score > highScore) {
-                    highScore = score;
-                    document.getElementById('high-score').innerText = highScore;
-                }
-                spawnFood();
-            } else {
-                // 꼬리 제거
-                snake.pop();
-                const tailMesh = snakeMeshes.pop();
-                scene.remove(tailMesh);
-            }
-        }
-
-        // 키보드 조작 처리
-        document.addEventListener('keydown', (e) => {
-            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
-                e.preventDefault();
-            }
-
-            const key = e.key;
-            if ((key === 'ArrowUp' || key === 'w') && dir.z === 0) nextDir = { x: 0, z: -1 };
-            else if ((key === 'ArrowDown' || key === 's') && dir.z === 0) nextDir = { x: 0, z: 1 };
-            else if ((key === 'ArrowLeft' || key === 'a') && dir.x === 0) nextDir = { x: -1, z: 0 };
-            else if ((key === 'ArrowRight' || key === 'd') && dir.x === 0) nextDir = { x: 1, z: 0 };
+        // 드래그 앤 드롭 이벤트 설정
+        const dropZone = document.getElementById('drop-zone');
+        
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
         });
 
-        // 버튼 조작 처리
-        function changeDirection(d) {
-            if (d === 'UP' && dir.z === 0) nextDir = { x: 0, z: -1 };
-            else if (d === 'DOWN' && dir.z === 0) nextDir = { x: 0, z: 1 };
-            else if (d === 'LEFT' && dir.x === 0) nextDir = { x: -1, z: 0 };
-            else if (d === 'RIGHT' && dir.x === 0) nextDir = { x: 1, z: 0 };
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
         }
 
-        function gameOver() {
-            isGameOver = true;
-            clearInterval(gameInterval);
-            document.getElementById('final-score').innerText = score;
-            document.getElementById('gameOverModal').style.display = 'flex';
-        }
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.add('border-indigo-500', 'bg-indigo-100/50'), false);
+        });
 
-        function restartGame() {
-            initGame();
-        }
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.remove('border-indigo-500', 'bg-indigo-100/50'), false);
+        });
 
-        // 렌더링 애니메이션 루프
-        function animate() {
-            requestAnimationFrame(animate);
-            if (renderer && scene && camera) {
-                renderer.render(scene, camera);
+        dropZone.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length > 0) {
+                processFile(files[0]);
             }
         }
 
-        // 실행 초기화
-        window.onload = function() {
-            initThreeJS();
-            initGame();
-            animate();
-        };
-    </script>
+        // 탭 전환
+        function switchTab(mode) {
+            currentMode = mode;
+            const tabFile = document.getElementById('tab-file');
+            const tabWebcam = document.getElementById('tab-webcam');
+            const sectionFile = document.getElementById('section-file');
+            const sectionWebcam = document.getElementById('section-webcam');
 
-    <!-- Disqus 댓글 스크립트 -->
-    <script>
-        (function() {
-            var d = document, s = d.createElement('script');
-            s.src = 'https://dlwnsdn.disqus.com/embed.js';
-            s.setAttribute('data-timestamp', +new Date());
-            (d.head || d.body).appendChild(s);
-        })();
+            if (mode === 'file') {
+                tabFile.className = "flex-1 py-3 px-4 rounded-xl font-bold text-sm sm:text-base transition-all duration-200 bg-white text-indigo-600 shadow-sm flex items-center justify-center gap-2";
+                tabWebcam.className = "flex-1 py-3 px-4 rounded-xl font-bold text-sm sm:text-base transition-all duration-200 text-slate-500 hover:text-slate-800 flex items-center justify-center gap-2";
+                sectionFile.classList.remove('hidden');
+                sectionWebcam.classList.add('hidden');
+                stopWebcam();
+            } else {
+                tabWebcam.className = "flex-1 py-3 px-4 rounded-xl font-bold text-sm sm:text-base transition-all duration-200 bg-white text-indigo-600 shadow-sm flex items-center justify-center gap-2";
+                tabFile.className = "flex-1 py-3 px-4 rounded-xl font-bold text-sm sm:text-base transition-all duration-200 text-slate-500 hover:text-slate-800 flex items-center justify-center gap-2";
+                sectionWebcam.classList.remove('hidden');
+                sectionFile.classList.add('hidden');
+            }
+        }
+
+        // AI 모델 로드 함수
+        async function loadModel() {
+            if (isModelLoaded) return true;
+            
+            const statusEl = document.getElementById('model-status');
+            statusEl.classList.remove('hidden');
+
+            try {
+                const modelURL = URL + "model.json";
+                const metadataURL = URL + "metadata.json";
+
+                model = await tmImage.load(modelURL, metadataURL);
+                maxPredictions = model.getTotalClasses();
+                isModelLoaded = true;
+                
+                statusEl.classList.add('hidden');
+                return true;
+            } catch (error) {
+                console.error("모델 로드 실패:", error);
+                statusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-rose-500"></i> 모델을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.`;
+                return false;
+            }
+        }
+
+        // 파일 선택 처리
+        async function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                processFile(file);
+            }
+        }
+
+        async function processFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('이미지 파일만 업로드할 수 있습니다.');
+                return;
+            }
+
+            const loaded = await loadModel();
+            if (!loaded) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const imgPreview = document.getElementById('image-preview');
+                imgPreview.src = e.target.result;
+                
+                document.getElementById('upload-placeholder').classList.add('hidden');
+                document.getElementById('preview-container').classList.remove('hidden');
+                document.getElementById('preview-container').classList.add('flex');
+
+                // 이미지가 로드된 후 예측 수행
+                imgPreview.onload = async function() {
+                    predictImage(imgPreview);
+                };
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetFileUpload() {
+            document.getElementById('file-input').value = '';
+            document.getElementById('upload-placeholder').classList.remove('hidden');
+            document.getElementById('preview-container').classList.add('hidden');
+            document.getElementById('preview-container').classList.remove('flex');
+            document.getElementById('result-section').classList.add('hidden');
+        }
+
+        // 이미지 예측 함수
+        async function predictImage(imageElement) {
+            const prediction = await model.predict(imageElement);
+            displayResults(prediction);
+        }
+
+        // 웹캠 시작
+        async function initWebcam() {
+            const loaded = await loadModel();
+            if (!loaded) return;
+
+            try {
+                const flip = true; 
+                webcam = new tmImage.Webcam(240, 240, flip); 
+                await webcam.setup(); 
+                await webcam.play();
+                isWebcamActive = true;
+
+                const webcamContainer = document.getElementById("webcam-container");
+                webcamContainer.innerHTML = "";
+                webcamContainer.appendChild(webcam.canvas);
+
+                document.getElementById('btn-start-webcam').classList.add('hidden');
+                document.getElementById('btn-stop-webcam').classList.remove('hidden');
+
+                window.requestAnimationFrame(webcamLoop);
+            } catch (err) {
+                alert("웹캠을 켤 수 없습니다. 카메라 권한을 확인해주세요.");
+            }
+        }
+
+        async function webcamLoop() {
+            if (isWebcamActive && webcam) {
+                webcam.update(); 
+                await predictWebcam();
+                window.requestAnimationFrame(webcamLoop);
+            }
+        }
+
+        async function predictWebcam() {
+            const prediction = await model.predict(webcam.canvas);
+            displayResults(prediction);
+        }
+
+        function stopWebcam() {
+            if (webcam && isWebcamActive) {
+                webcam.stop();
+                isWebcamActive = false;
+                document.getElementById("webcam-container").innerHTML = `
+                    <p id="webcam-notice" class="text-slate-400 text-xs sm:text-sm px-4 text-center">
+                        아래 [웹캠 시작하기] 버튼을 누르면 카메라이 작동합니다.
+                    </p>
+                `;
+                document.getElementById('btn-start-webcam').classList.remove('hidden');
+                document.getElementById('btn-stop-webcam').classList.add('hidden');
+            }
+        }
+
+        // 예측 결과 화면 표시 함수
+        function displayResults(prediction) {
+            const resultSection = document.getElementById('result-section');
+            const labelContainer = document.getElementById('label-container');
+            resultSection.classList.remove('hidden');
+
+            // 가장 확률이 높은 항목 찾기
+            let topPrediction = prediction[0];
+            for (let i = 1; i < prediction.length; i++) {
+                if (prediction[i].probability > topPrediction.probability) {
+                    topPrediction = prediction[i];
+                }
+            }
+
+            // 클래스 명칭 한글 정문화 및 이모지 설정
+            const getInfo = (className) => {
+                const name = className.toLowerCase();
+                if (name.includes('dog') || name.includes('강아지') || name.includes('개')) {
+                    return { label: '강아지', emoji: '🐶', color: 'from-amber-500 to-orange-500', barColor: 'bg-amber-500' };
+                } else if (name.includes('cat') || name.includes('고양이')) {
+                    return { label: '고양이', emoji: '🐱', color: 'from-indigo-500 to-purple-500', barColor: 'bg-indigo-500' };
+                }
+                return { label: className, emoji: '🐾', color: 'from-emerald-500 to-teal-500', barColor: 'bg-emerald-500' };
+            };
+
+            const topInfo = getInfo(topPrediction.className);
+            const topProbPercent = Math.round(topPrediction.probability * 100);
+
+            // 메인 하이라이트 카드 갱신
+            const topCard = document.getElementById('top-result-card');
+            topCard.className = `p-5 rounded-2xl mb-6 text-center transition-all bg-gradient-to-r ${topInfo.color} text-white shadow-lg`;
+            document.getElementById('top-emoji').innerText = topInfo.emoji;
+            document.getElementById('top-title').innerText = `${topInfo.label} 일 확률이 매우 높습니다!`;
+            document.getElementById('top-percentage').innerText = `AI 확신도: ${topProbPercent}%`;
+
+            // 프로그레스 바 목록 갱신
+            labelContainer.innerHTML = '';
+            prediction.forEach(pred => {
+                const info = getInfo(pred.className);
+                const probPercent = Math.round(pred.probability * 100);
+
+                const itemHtml = `
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                        <div class="flex justify-between items-center mb-1 text-sm font-bold text-slate-700">
+                            <span>${info.emoji} ${info.label}</span>
+                            <span>${probPercent}%</span>
+                        </div>
+                        <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+                            <div class="${info.barColor} h-3 rounded-full transition-all duration-300" style="width: ${probPercent}%"></div>
+                        </div>
+                    </div>
+                `;
+                labelContainer.innerHTML += itemHtml;
+            });
+        }
     </script>
 </body>
 </html>
